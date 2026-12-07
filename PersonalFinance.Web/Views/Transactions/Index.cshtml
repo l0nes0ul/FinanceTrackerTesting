@@ -1,0 +1,121 @@
+@model TransactionFilterViewModel
+@{
+    ViewData["Title"] = "Transactions";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0" data-testid="page-title">Transactions</h1>
+    <a asp-action="Create" class="btn btn-primary" data-testid="btn-create-transaction">
+        + Add Transaction
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end" data-testid="transaction-filter-form">
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Account</label>
+                <select name="accountId" asp-items="Model.Accounts" class="form-select form-select-sm" data-testid="filter-account">
+                    <option value="">All Accounts</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Category</label>
+                <select name="categoryId" asp-items="Model.Categories" class="form-select form-select-sm" data-testid="filter-category">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Type</label>
+                <select name="type" asp-for="Type" asp-items="Html.GetEnumSelectList<CategoryType>()" class="form-select form-select-sm" data-testid="filter-type">
+                    <option value="">All Types</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">From</label>
+                <input name="dateFrom" type="date" value="@Model.DateFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" data-testid="filter-date-from" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">To</label>
+                <input name="dateTo" type="date" value="@Model.DateTo?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" data-testid="filter-date-to" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Search</label>
+                <input name="searchTerm" type="text" value="@Model.SearchTerm" placeholder="Keyword..." class="form-control form-control-sm" data-testid="filter-search" />
+            </div>
+            <div class="col-12 d-flex justify-content-between align-items-center pt-1">
+                <div class="small text-muted">
+                    Showing <strong data-testid="filtered-count">@Model.Transactions.Count</strong> record(s) |
+                    Income: <strong class="text-success" data-testid="filtered-income">@Model.FilteredIncome.ToString("C2")</strong> |
+                    Expense: <strong class="text-danger" data-testid="filtered-expense">@Model.FilteredExpense.ToString("C2")</strong>
+                </div>
+                <div class="d-flex gap-2">
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary" data-testid="btn-reset-filter">Reset</a>
+                    <button type="submit" class="btn btn-sm btn-dark" data-testid="btn-apply-filter">Apply Filter</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        @if (!Model.Transactions.Any())
+        {
+            <div class="p-4 text-center text-muted" data-testid="transactions-empty">
+                No transactions match the selected filters.
+            </div>
+        }
+        else
+        {
+            <table class="table table-hover align-middle mb-0" data-testid="transactions-table">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Account</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var transaction in Model.Transactions)
+                    {
+                        var isIncome = transaction.Category?.Type == CategoryType.Income;
+                        <tr data-testid="transaction-row" data-transaction-description="@transaction.Description">
+                            <td data-testid="transaction-date">@transaction.Date.ToString("yyyy-MM-dd")</td>
+                            <td data-testid="transaction-account">@transaction.Account?.Name</td>
+                            <td>
+                                <span class="badge @(isIncome ? "bg-success" : "bg-danger")" data-testid="transaction-category">
+                                    @transaction.Category?.Name
+                                </span>
+                            </td>
+                            <td data-testid="transaction-description">@(transaction.Description ?? "—")</td>
+                            <td class="text-end fw-semibold @(isIncome ? "text-success" : "text-danger")" data-testid="transaction-amount">
+                                @(isIncome ? "+" : "-")@transaction.Amount.ToString("C2")
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-action="Edit" asp-route-id="@transaction.Id"
+                                       class="btn btn-sm btn-outline-secondary"
+                                       data-testid="btn-edit-transaction">
+                                        Edit
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@transaction.Id" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-testid="btn-delete-transaction">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
