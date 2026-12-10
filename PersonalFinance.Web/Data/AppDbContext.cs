@@ -12,6 +12,7 @@ namespace PersonalFinance.Web.Data
         public DbSet<Account> Accounts => Set<Account>();
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Transaction> Transactions => Set<Transaction>();
+        public DbSet<SavingsGoal> SavingsGoals => Set<SavingsGoal>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -41,6 +42,17 @@ namespace PersonalFinance.Web.Data
                 entity.HasOne(t => t.Category)
                     .WithMany(c => c.Transactions)
                     .HasForeignKey(t => t.CategoryId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<SavingsGoal>(entity =>
+            {
+                entity.Property(g => g.TargetAmount).HasPrecision(18, 2);
+                entity.Property(g => g.CurrentAmount).HasPrecision(18, 2);
+
+                entity.HasOne(g => g.Account)
+                    .WithMany(a => a.SavingsGoals)
+                    .HasForeignKey(g => g.AccountId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
         }

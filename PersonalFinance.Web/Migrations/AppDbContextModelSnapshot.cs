@@ -72,6 +72,35 @@ namespace PersonalFinance.Web.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("PersonalFinance.Web.Models.SavingsGoal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("CurrentAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TargetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("SavingsGoals");
+                });
+
             modelBuilder.Entity("PersonalFinance.Web.Models.Transaction", b =>
                 {
                     b.Property<int>("Id")
@@ -104,6 +133,17 @@ namespace PersonalFinance.Web.Migrations
                     b.ToTable("Transactions");
                 });
 
+            modelBuilder.Entity("PersonalFinance.Web.Models.SavingsGoal", b =>
+                {
+                    b.HasOne("PersonalFinance.Web.Models.Account", "Account")
+                        .WithMany("SavingsGoals")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("PersonalFinance.Web.Models.Transaction", b =>
                 {
                     b.HasOne("PersonalFinance.Web.Models.Account", "Account")
@@ -125,6 +165,8 @@ namespace PersonalFinance.Web.Migrations
 
             modelBuilder.Entity("PersonalFinance.Web.Models.Account", b =>
                 {
+                    b.Navigation("SavingsGoals");
+
                     b.Navigation("Transactions");
                 });
 

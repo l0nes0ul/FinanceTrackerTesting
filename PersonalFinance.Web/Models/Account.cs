@@ -18,5 +18,7 @@ namespace PersonalFinance.Web.Models
         public bool IsArchived { get; set; }
 
         public ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
+
+        public ICollection<SavingsGoal> SavingsGoals { get; set; } = new List<SavingsGoal>();
     }
 }

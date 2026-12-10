@@ -1,0 +1,83 @@
+@model IEnumerable<SavingsGoal>
+@{
+    ViewData["Title"] = "Savings Goals";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0" data-testid="page-title">Savings Goals</h1>
+    <a asp-action="Create" class="btn btn-primary" data-testid="btn-create-goal">
+        + Add Savings Goal
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5 text-muted" data-testid="empty-goals-message">
+            No savings goals yet. Click "+ Add Savings Goal" to create your first target.
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4" data-testid="goals-list">
+        @foreach (var goal in Model)
+        {
+            <div class="col-md-6" data-testid="goal-card" data-goal-name="@goal.Name">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h2 class="h5 mb-1" data-testid="goal-name">@goal.Name</h2>
+                                <div class="small text-muted" data-testid="goal-account">
+                                    Linked Account: @(goal.Account?.Name ?? "N/A")
+                                </div>
+                            </div>
+                            <span class="badge @(goal.IsCompleted ? "bg-success" : "bg-primary")"
+                                  data-testid="goal-status">
+                                @(goal.IsCompleted ? "Completed" : $"{goal.ProgressPercentage:0.#}%")
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between small fw-medium mb-1">
+                            <span data-testid="goal-current">@goal.CurrentAmount.ToString("C2")</span>
+                            <span data-testid="goal-target">of @goal.TargetAmount.ToString("C2")</span>
+                        </div>
+
+                        <div class="progress mb-3" style="height: 10px;">
+                            <div class="progress-bar @(goal.IsCompleted ? "bg-success" : "bg-primary")"
+                                 role="progressbar"
+                                 style="width: @goal.ProgressPercentage.ToString(System.Globalization.CultureInfo.InvariantCulture)%"
+                                 aria-valuenow="@goal.ProgressPercentage"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 data-testid="goal-progress-bar">
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
+                            <form asp-action="Contribute" asp-route-id="@goal.Id" method="post" class="d-flex gap-2 flex-grow-1" data-testid="contribute-form">
+                                @Html.AntiForgeryToken()
+                                <input type="number" name="amount" step="0.01" min="0.01"
+                                       class="form-control form-control-sm"
+                                       placeholder="Amount"
+                                       required
+                                       data-testid="input-contribute-amount" />
+                                <button type="submit" class="btn btn-sm btn-outline-success text-nowrap" data-testid="btn-contribute">
+                                    + Contribute
+                                </button>
+                            </form>
+
+                            <form asp-action="Delete" asp-route-id="@goal.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="btn-delete-goal">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
