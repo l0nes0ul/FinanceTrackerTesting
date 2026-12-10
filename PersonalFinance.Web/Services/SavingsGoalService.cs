@@ -48,6 +48,11 @@ namespace PersonalFinance.Web.Services
                 throw new BusinessRuleException("Initial saved amount cannot be negative.");
             }
 
+            if (goal.CurrentAmount > goal.TargetAmount)
+            {
+                throw new BusinessRuleException("Initial saved amount cannot exceed the target amount.");
+            }
+
             if (await _goalRepository.ExistsByNameAsync(normalizedName))
             {
                 throw new BusinessRuleException($"A savings goal named '{normalizedName}' already exists.");
@@ -87,6 +92,17 @@ namespace PersonalFinance.Web.Services
             if (account.Balance < amount)
             {
                 throw new BusinessRuleException("Insufficient funds on the linked account.");
+            }
+
+            var remainingAmount = goal.TargetAmount - goal.CurrentAmount;
+            if (remainingAmount <= 0)
+            {
+                throw new BusinessRuleException("This savings goal is already completed.");
+            }
+
+            if (amount > remainingAmount)
+            {
+                throw new BusinessRuleException($"Contribution cannot exceed the remaining target amount ({remainingAmount:C2}).");
             }
 
             account.Balance -= amount;
