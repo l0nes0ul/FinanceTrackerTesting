@@ -381,5 +381,52 @@ namespace PersonalFinanceTests.Unit
             // Act & Assert
             await Assert.ThrowsAsync<KeyNotFoundException>(() => service.DeleteAsync(999));
         }
+
+        /// <summary>
+        /// Перевіряє, що витрата, після якої сума витрат дорівнює місячному ліміту категорії, не перевищує бюджет.
+        /// </summary>
+        [Fact]
+        public async Task CreateAsync_ExpenseEqualToExactMonthlyLimit_SetsBudgetLimitExceededFalse()
+        {
+            // Arrange
+            var (service, transactionRepoMock, accountRepoMock, categoryRepoMock) = CreateSut();
+            var account = CreateAccount(id: 1, balance: 5000m);
+            var category = CreateCategory(id: 20, name: "Groceries", type: CategoryType.Expense, monthlyLimit: 1000m);
+            var transaction = CreateTransaction(accountId: 1, categoryId: 20, amount: 400m);
+
+            accountRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(account);
+            categoryRepoMock.Setup(r => r.GetByIdAsync(20)).ReturnsAsync(category);
+            transactionRepoMock
+                .Setup(r => r.GetMonthlySpentByCategoryAsync(20, transaction.Date.Year, transaction.Date.Month, null))
+                .ReturnsAsync(600m);
+
+            // Act
+            var result = await service.CreateAsync(transaction);
+
+            // Assert
+            Assert.False(result.BudgetLimitExceeded);
+        }
+
+        /// <summary>
+        /// Перевіряє, що витрата, яка дорівнює всьому поточному балансу рахунку, встановлює баланс в нуль.
+        /// </summary>
+        [Fact]
+        public async Task CreateAsync_ExpenseEqualToExactAccountBalance_SetsAccountBalanceToZero()
+        {
+            // Arrange
+            var (service, _, accountRepoMock, categoryRepoMock) = CreateSut();
+            var account = CreateAccount(id: 1, balance: 350m);
+            var category = CreateCategory(id: 20, name: "Utilities", type: CategoryType.Expense, monthlyLimit: 2000m);
+            var transaction = CreateTransaction(accountId: 1, categoryId: 20, amount: 350m);
+
+            accountRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(account);
+            categoryRepoMock.Setup(r => r.GetByIdAsync(20)).ReturnsAsync(category);
+
+            // Act
+            await service.CreateAsync(transaction);
+
+            // Assert
+            Assert.Equal(0m, account.Balance);
+        }
     }
 }
